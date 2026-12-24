@@ -21,6 +21,9 @@
 //     costs ~30 bps on one capped position and only fires when the trade
 //     count is genuinely at risk.
 // Deterministic: no clock, no randomness, no environment reads.
+// Revision: history is indexed by batch seq, so a missing symbol bar stays
+// null in its slot and score() refuses to rank that symbol until the
+// lookback window is complete again, rather than trading on stale closes.
 
 import { BPS, runBars, type BarsState, type BuyInput, type OrderInput } from './vendor/makefun-bars.ts';
 
@@ -34,7 +37,7 @@ const REBALANCE_EVERY = 8;
 const TOP_N = 2;
 const SCORE_FLOOR = -0.01;
 const TOP_UP_GAP_BPS = 200n; // only top up when >2% of equity below target
-const MAX_SLIPPAGE_BPS = 300;
+const MAX_SLIPPAGE_BPS = 300; // hourly bars can gap; impact at this size is tiny
 
 /** Latest close per symbol per batch seq (null before its first bar). */
 const history = new Map<string, (bigint | null)[]>();
